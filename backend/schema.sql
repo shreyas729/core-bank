@@ -1,5 +1,3 @@
-DROP TABLE IF EXISTS otps, cards, transactions, accounts, users CASCADE;
-
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
@@ -24,6 +22,7 @@ CREATE TABLE transactions (
   type VARCHAR(20) NOT NULL CHECK (type IN ('deposit', 'withdraw', 'transfer')),
   status VARCHAR(20) NOT NULL DEFAULT 'completed',
   idempotency_key VARCHAR(100),
+  result_balance NUMERIC(19,4),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (user_id, idempotency_key)
 );
@@ -48,3 +47,7 @@ CREATE TABLE otps (
   used BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX idx_cards_account_id ON cards(account_id);
+CREATE INDEX idx_transactions_from_account ON transactions(from_account_id);
+CREATE INDEX idx_transactions_to_account ON transactions(to_account_id);
