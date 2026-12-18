@@ -6,17 +6,26 @@ import accountRoutes from './routes/accounts.js';
 import transactionRoutes from './routes/transactions.js';
 import cardRoutes from './routes/cards.js';
 import otpRoutes from './routes/otps.js';
+import errorHandler, { notFound } from './middleware/errorHandler.js';
+import helmet from 'helmet';
+import cors from 'cors';
+
+
 
 
 
 const app = express();
+app.use(helmet());
+app.use(cors({ origin: process.env.CLIENT_ORIGIN }));
 app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/cards', cardRoutes);
 app.use('/api/otps', otpRoutes);
-
 app.use('/api/transactions', transactionRoutes);
+app.use(notFound);
+app.use(errorHandler);
+
 
 app.get('/health', async (req, res) => {
   try {
