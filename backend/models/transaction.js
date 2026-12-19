@@ -153,7 +153,7 @@ export async function getTransactionHistory(userId, accountId, limit, offset) {
   return result.rows;
 }
 
-export async function payWithCard(userId, cardId, amount, merchant, key) {
+export async function payWithCard(userId, cardId, amount, merchant, key, confirmDuplicate = false) {
   return runInTransaction(async (client) => {
     // find the card, and make sure its account belongs to this user
     const card = await client.query(
