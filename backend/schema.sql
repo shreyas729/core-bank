@@ -13,20 +13,6 @@ CREATE TABLE accounts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE transactions (
-  id SERIAL PRIMARY KEY,
-  user_id INTEGER NOT NULL REFERENCES users(id),
-  from_account_id INTEGER REFERENCES accounts(id),
-  to_account_id INTEGER REFERENCES accounts(id),
-  amount NUMERIC(19,4) NOT NULL CHECK (amount > 0),
-  type VARCHAR(20) NOT NULL CHECK (type IN ('deposit', 'withdraw', 'transfer')),
-  status VARCHAR(20) NOT NULL DEFAULT 'completed',
-  idempotency_key VARCHAR(100),
-  result_balance NUMERIC(19,4),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (user_id, idempotency_key)
-);
-
 CREATE TABLE cards (
   id SERIAL PRIMARY KEY,
   account_id INTEGER NOT NULL REFERENCES accounts(id),
@@ -37,6 +23,24 @@ CREATE TABLE cards (
   expiry VARCHAR(7) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+
+CREATE TABLE transactions (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  from_account_id INTEGER REFERENCES accounts(id),
+  to_account_id INTEGER REFERENCES accounts(id),
+  card_id INTEGER REFERENCES cards(id),
+  merchant VARCHAR(100),
+  amount NUMERIC(19,4) NOT NULL CHECK (amount > 0),
+  type VARCHAR(20) NOT NULL CHECK (type IN ('deposit', 'withdraw', 'transfer', 'card_payment')),
+  status VARCHAR(20) NOT NULL DEFAULT 'completed',
+  idempotency_key VARCHAR(100),
+  result_balance NUMERIC(19,4),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, idempotency_key)
+);
+
 
 CREATE TABLE otps (
   id SERIAL PRIMARY KEY,

@@ -19,8 +19,11 @@ export async function api(path, options = {}) {
     throw new Error('Session expired')
   }
   if (!res.ok) {
-    throw new Error(data.error || 'Request failed');
+    const err = new Error(data.error || 'Request failed')
+    err.code = data.code
+    throw err
   }
+
 
   return data;
 }

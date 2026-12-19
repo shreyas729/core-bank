@@ -6,14 +6,16 @@ export default function WithdrawForm({ accountId, onSuccess }) {
   const [key, setKey] = useState(() => crypto.randomUUID())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [duplicate, setDuplicate] = useState(false)
 
   function handleAmountChange(e) {
     setAmount(e.target.value)
-    setKey(crypto.randomUUID()) // a different amount is a different intention
+    setKey(crypto.randomUUID())
+    setDuplicate(false)
+    setError('')
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault()
+  async function send(confirmDuplicate) {
     if (loading) return
     setLoading(true)
     setError('')
@@ -21,16 +23,23 @@ export default function WithdrawForm({ accountId, onSuccess }) {
     try {
       await api('/api/transactions/withdraw', {
         method: 'POST',
-        body: { accountId, amount: Number(amount), key },
+        body: { accountId, amount: Number(amount), key, confirmDuplicate },
       })
       setAmount('')
-      setKey(crypto.randomUUID()) // success: the next deposit is a new action
+      setKey(crypto.randomUUID())
+      setDuplicate(false)
       onSuccess()
     } catch (err) {
-      setError(err.message) // failure: keep the same key, so pressing again is a safe retry
+      setError(err.message)
+      setDuplicate(err.code === 'DUPLICATE_TRANSACTION')
     } finally {
       setLoading(false)
     }
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    send(false)
   }
 
   return (
@@ -54,6 +63,16 @@ export default function WithdrawForm({ accountId, onSuccess }) {
         </button>
       </div>
       {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      {duplicate && (
+        <button
+          type="button"
+          onClick={() => send(true)}
+          disabled={loading}
+          className="mt-1 rounded bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+        >
+          Send anyway
+        </button>
+      )}
     </form>
   )
 }

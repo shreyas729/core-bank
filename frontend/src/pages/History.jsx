@@ -29,6 +29,7 @@ export default function History() {
   function describe(t) {
     if (t.type === 'deposit') return 'Deposit'
     if (t.type === 'withdraw') return 'Withdrawal'
+    if (t.type === 'card_payment') return `Card payment to ${t.merchant}`
     if (t.from_account_id === accountId) return `Transfer to #${t.to_account_id}`
     return `Transfer from #${t.from_account_id}`
   }

@@ -15,6 +15,12 @@ function handleError(err, res) {
   if (err.message === 'INSUFFICIENT_FUNDS') {
     return res.status(400).json({ error: 'Insufficient funds' });
   }
+  if (err.message === 'DUPLICATE_TRANSACTION') {
+    return res.status(409).json({
+      error: 'You made the same payment a few minutes ago. Send it again?',
+      code: 'DUPLICATE_TRANSACTION',
+    });
+  }
   console.error(err.message);
   res.status(500).json({ error: 'Something went wrong' });
 }
@@ -41,12 +47,13 @@ router.post('/withdraw', async (req, res) => {
     const accountId = Number(req.body.accountId);
     const amount = Number(req.body.amount);
     const key = req.body.key;
+    const confirmDuplicate = req.body.confirmDuplicate === true;
 
     if (!Number.isInteger(accountId) || !(amount > 0) || !key) {
       return res.status(400).json({ error: 'accountId, a positive amount and key are required' });
     }
 
-    const balance = await withdraw(req.userId, accountId, amount, key);
+    const balance = await withdraw(req.userId, accountId, amount, key, confirmDuplicate);
     res.json({ balance });
   } catch (err) {
     handleError(err, res);
@@ -59,6 +66,7 @@ router.post('/transfer', async (req, res) => {
     const toId = Number(req.body.toId);
     const amount = Number(req.body.amount);
     const key = req.body.key;
+    const confirmDuplicate = req.body.confirmDuplicate === true;
 
     if (!Number.isInteger(fromId) || !Number.isInteger(toId) || !(amount > 0) || !key) {
       return res.status(400).json({ error: 'fromId, toId, a positive amount and key are required' });
@@ -67,7 +75,7 @@ router.post('/transfer', async (req, res) => {
       return res.status(400).json({ error: 'Cannot transfer to the same account' });
     }
 
-    const balance = await transfer(req.userId, fromId, toId, amount, key);
+    const balance = await transfer(req.userId, fromId, toId, amount, key, confirmDuplicate);
     res.json({ balance });
   } catch (err) {
     handleError(err, res);

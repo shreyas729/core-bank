@@ -9,15 +9,20 @@ import otpRoutes from './routes/otps.js';
 import errorHandler, { notFound } from './middleware/errorHandler.js';
 import helmet from 'helmet';
 import cors from 'cors';
-
+import { authLimiter, otpLimiter } from './middleware/rateLimit.js';
 
 
 
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_ORIGIN }));
 app.use(express.json());
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/otps', otpLimiter);
+app.use('/api/cards/:id/reveal', otpLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/cards', cardRoutes);

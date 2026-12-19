@@ -3,7 +3,7 @@ import authenticate from '../middleware/auth.js';
 import { createCard, getCardsByAccount, getCardById, getCardSecret } from '../models/cards.js';
 import { verifyOtp } from '../models/otps.js';
 import { decrypt } from '../utils/cardCrypto.js';
-
+import { payWithCard } from '../models/transaction.js';
 const router = express.Router();
 
 router.use(authenticate);
@@ -87,4 +87,40 @@ router.post('/:id/reveal', async (req, res) => {
     res.status(500).json({ error: 'Something went wrong' });
   }
 });
+// POST /api/cards/:id/pay   body: { "amount": 250, "merchant": "Amazon", "key": "<uuid>" }
+router.post('/:id/pay', async (req, res) => {
+  try {
+    const cardId = Number(req.params.id);
+    const amount = Number(req.body.amount);
+    const merchant = String(req.body.merchant || '').trim();
+    const key = req.body.key;
+    const confirmDuplicate = req.body.confirmDuplicate === true;
+
+    if (!Number.isInteger(cardId) || !(amount > 0) || !merchant || !key) {
+      return res.status(400).json({ error: 'A positive amount, merchant and key are required' });
+    }
+    if (merchant.length > 100) {
+      return res.status(400).json({ error: 'Merchant name is too long' });
+    }
+
+    const balance = await payWithCard(req.userId, cardId, amount, merchant, key, confirmDuplicate);
+    res.json({ balance });
+  } catch (err) {
+    if (err.message === 'CARD_NOT_FOUND') {
+      return res.status(404).json({ error: 'Card not found' });
+    }
+    if (err.message === 'INSUFFICIENT_FUNDS') {
+      return res.status(400).json({ error: 'Insufficient funds' });
+    }
+    if (err.message === 'DUPLICATE_TRANSACTION') {
+      return res.status(409).json({
+        error: 'You made the same payment a few minutes ago. Send it again?',
+        code: 'DUPLICATE_TRANSACTION',
+      });
+    }
+    console.error(err.message);
+    res.status(500).json({ error: 'Something went wrong' });
+  }
+});
+
 export default router;

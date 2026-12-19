@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { api } from '../api.js'
-
+import PayForm from '../components/PayForm.jsx'
 function CardItem({ card }) {
   const [step, setStep] = useState('masked') // masked -> otp -> revealed
   const [otp, setOtp] = useState('')
@@ -97,6 +97,7 @@ function CardItem({ card }) {
 
       {message && <p className="mt-2 text-sm text-gray-600">{message}</p>}
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      <PayForm cardId={card.id} />
     </li>
   )
 }
